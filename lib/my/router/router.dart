@@ -1,3 +1,5 @@
+import 'package:flutter_app_first/my/cubits/cart_cubit.dart';
+import 'package:flutter_app_first/my/cubits/storage_cubit.dart';
 import 'package:flutter_app_first/my/layouts/layout.dart';
 import 'package:flutter_app_first/my/layouts/layout_page.dart';
 import 'package:flutter_app_first/my/pages/counter_page.dart';
@@ -7,6 +9,7 @@ import 'package:flutter_app_first/my/pages/storage/cart_page.dart';
 import 'package:flutter_app_first/my/pages/storage/create_item_page.dart';
 import 'package:flutter_app_first/my/pages/storage/storage_page.dart';
 import 'package:flutter_app_first/my/pages/ws_echo_page.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 final routerConfig = GoRouter(
@@ -40,7 +43,12 @@ final routerConfig = GoRouter(
         ),
         GoRoute(
           path: 'storage',
-          builder: (context, state) => const StoragePage(),
+          builder: (context, state) {
+            context.read<StorageCubit>().initialize();
+            context.read<CartCubit>().initialize();
+
+            return const StoragePage();
+          },
           routes: [
             GoRoute(
               path: 'create-item',

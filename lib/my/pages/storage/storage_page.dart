@@ -52,9 +52,6 @@ class StoragePage extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context) {
-    context.read<StorageCubit>().initialize();
-    context.read<CartCubit>().initialize();
-
     return BlocBuilder<CartCubit, CartState>(
       buildWhen: (previous, current) => current is! CartLoading,
       builder: (context, state) {
