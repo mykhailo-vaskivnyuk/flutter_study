@@ -2,25 +2,32 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-class LocalStorage<T extends Object> {
-  LocalStorage({required this._key});
+class LocalStorage {
+  LocalStorage({
+    required this._key,
+    required this._prefs,
+  });
 
-  final _prefs = SharedPreferencesAsync();
+  final SharedPreferencesAsync _prefs;
   final String _key;
 
-  Future<List<T>> getData() async {
-    final str = await _prefs.getString(_key);
+  Future<Object?> getData() async {
+    /// Delay to emulate network delay.
+    await Future<void>.delayed(const Duration(seconds: 1));
+    final value = await _prefs.getString(_key);
 
-    if (str == null) {
-      return <T>[];
+    if (value == null) {
+      return null;
     }
-    final json = jsonDecode(str) as List;
-    return json.map((item) => item as T).toList();
+
+    return jsonDecode(value);
   }
 
-  Future<void> saveData(List<T> json) async {
-    final str = jsonEncode(json);
+  Future<void> saveData(Object json) async {
+    final value = jsonEncode(json);
 
-    await _prefs.setString(_key, str);
+    /// Delay to emulate network delay.
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await _prefs.setString(_key, value);
   }
 }

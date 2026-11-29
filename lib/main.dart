@@ -19,5 +19,5 @@ enum App {
 }
 
 void main() {
-  runApp(App.drag.widget());
+  runApp(App.my.widget());
 }

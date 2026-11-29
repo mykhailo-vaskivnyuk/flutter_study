@@ -1,11 +1,18 @@
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void setUpSharedPreferencesMock() {
-  SharedPreferencesAsyncPlatform.instance =
-      InMemorySharedPreferencesAsync.empty();
-}
+class MockSharedPreferencesAsync extends Fake
+    implements SharedPreferencesAsync {
+  MockSharedPreferencesAsync([Map<String, Object>? data])
+    : _data = Map<String, Object>.from(data ?? const {});
 
-void tearDownSharedPreferencesMock() {
-  SharedPreferencesAsyncPlatform.instance = null;
+  final Map<String, Object> _data;
+
+  @override
+  Future<String?> getString(String key) async => _data[key] as String?;
+
+  @override
+  Future<void> setString(String key, String value) async {
+    _data[key] = value;
+  }
 }

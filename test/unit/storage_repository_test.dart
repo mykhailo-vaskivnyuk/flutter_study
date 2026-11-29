@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_app_first/my/data/local_storage.dart';
 import 'package:flutter_app_first/my/data/storage_repository.dart';
 import 'package:flutter_app_first/my/models/item_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,158 +8,161 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/shared_preferences.dart';
 
-Future<void> _seedStorageItems(List<Map<String, Object>> items) async {
-  await SharedPreferencesAsync().setString(
+Future<void> _seedStorageItems(
+  SharedPreferencesAsync prefs,
+  List<Map<String, Object>> items,
+) async {
+  await prefs.setString(
     'storageItems',
     jsonEncode(items),
   );
 }
 
+StorageRepository _createRepository(SharedPreferencesAsync prefs) =>
+    StorageRepository(
+      localStorage: LocalStorage(
+        key: 'storageItems',
+        prefs: prefs,
+      ),
+    );
+
 void main() {
   group('StorageRepository', () {
+    late SharedPreferencesAsync prefs;
     late StorageRepository repository;
 
     setUp(() {
-      setUpSharedPreferencesMock();
-      repository = StorageRepository();
+      prefs = MockSharedPreferencesAsync();
+      repository = _createRepository(prefs);
     });
 
     tearDown(() {
       repository.dispose();
-      tearDownSharedPreferencesMock();
     });
 
-    test('starts with no items', () {
-      expect(repository.getItem(1), isNull);
+    test('getAllItems returns empty when preferences are empty', () async {
+      expect(await repository.getItems(itemIds: ['missing']), isEmpty);
+      expect(await repository.getItems(), isEmpty);
     });
 
-    test('initialize leaves repository empty when preferences are empty',
-        () async {
-      await repository.initialize();
-
-      expect(repository.getAllItems(), isEmpty);
-    });
-
-    test('initialize loads items from shared preferences', () async {
-      await _seedStorageItems([
-        {'id': 1, 'name': 'A'},
-        {'id': 2, 'name': 'B'},
+    test('getAllItems loads items from shared preferences', () async {
+      await _seedStorageItems(prefs, [
+        {'id': 'id-a', 'name': 'A'},
+        {'id': 'id-b', 'name': 'B'},
       ]);
 
-      await repository.initialize();
-
-      expect(repository.getAllItems().map((i) => i.name), ['A', 'B']);
-      expect(repository.getItem(1)?.name, 'A');
-      expect(repository.getItem(2)?.name, 'B');
+      expect((await repository.getItems()).map((i) => i.name), ['A', 'B']);
+      expect((await repository.getItems(itemIds: ['id-a'])).single.name, 'A');
+      expect((await repository.getItems(itemIds: ['id-b'])).single.name, 'B');
     });
 
-    test('initialize continues ids after the last loaded item', () async {
-      await _seedStorageItems([
-        {'id': 1, 'name': 'A'},
-        {'id': 5, 'name': 'B'},
-      ]);
-
-      await repository.initialize();
-      final items = repository.createItem('C');
-
-      expect(items.map((i) => i.id), [1, 5, 6]);
-      expect(items.last.name, 'C');
-    });
-
-    test('initialize restores items after createItem persists them', () async {
-      repository
-        ..createItem('A')
-        ..createItem('B');
-      await pumpEventQueue();
+    test('getAllItems restores items after createItem persists them', () async {
+      await repository.createItem('A');
+      await repository.createItem('B');
 
       repository.dispose();
-      repository = StorageRepository();
-      await repository.initialize();
+      repository = _createRepository(prefs);
 
-      expect(repository.getAllItems().map((i) => i.name), ['A', 'B']);
-      expect(repository.createItem('C').map((i) => i.id), [1, 2, 3]);
+      final items = await repository.getItems();
+      expect(items.map((i) => i.name), ['A', 'B']);
+      expect(items.map((i) => i.id).toSet(), hasLength(2));
+
+      final created = await repository.createItem('C');
+      expect(created.map((i) => i.name), ['A', 'B', 'C']);
+      expect(created.last.id, isNot(anyOf(items[0].id, items[1].id)));
     });
 
-    test('createItem adds an item and returns the list', () {
-      repository.createItem('A');
-      final items = repository.createItem('B');
+    test('createItem adds an item, persists, and returns the list', () async {
+      await repository.createItem('A');
+      final items = await repository.createItem('B');
 
       expect(items.map((i) => i.name), ['A', 'B']);
+      expect((await repository.getItems()).map((i) => i.name), ['A', 'B']);
     });
 
-    test('createItem assigns increasing ids', () {
-      repository.createItem('A');
-      final items = repository.createItem('B');
+    test('createItem assigns unique ulid ids', () async {
+      await repository.createItem('A');
+      final items = await repository.createItem('B');
 
-      expect(items.map((i) => i.id), [1, 2]);
+      expect(items[0].id, isNot(items[1].id));
+      expect(items[0].id, isNotEmpty);
+      expect(items[1].id, isNotEmpty);
     });
 
-    test('removeItem removes only the item with the given id', () {
-      repository
-        ..createItem('A')
-        ..createItem('B')
-        ..removeItem(1);
+    test('removeItem removes only the item with the given id', () async {
+      await repository.createItem('A');
+      await repository.createItem('B');
+      final items = await repository.getItems();
+      final idA = items[0];
+      final idB = items[1];
 
-      final items = repository.removeItem(3);
+      await repository.removeItem(idA);
+      final remaining = await repository.removeItem(
+        Item(id: 'missing', name: 'missing'),
+      );
 
-      expect(repository.getItem(1), isNull);
-      expect(items.single.id, 2);
-      expect(items.single.name, 'B');
+      expect(await repository.getItems(itemIds: [idA.id]), isEmpty);
+      expect(remaining.single.id, idB.id);
+      expect(remaining.single.name, 'B');
     });
 
-    test('getItem returns the item with the given id', () {
-      repository
-        ..createItem('A')
-        ..createItem('B');
+    test('getItems returns the item with the given id', () async {
+      await repository.createItem('A');
+      await repository.createItem('B');
+      final idB = (await repository.getItems())[1].id;
 
-      final item = repository.getItem(2);
+      final item = (await repository.getItems(itemIds: [idB])).single;
 
-      expect(item!.id, 2);
+      expect(item.id, idB);
       expect(item.name, 'B');
     });
 
-    test('getItem returns null when there is no item with the given id', () {
-      repository.createItem('A');
+    test(
+      'getItems returns empty when there is no item with the given id',
+      () async {
+        await repository.createItem('A');
 
-      final item = repository.getItem(2);
+        expect(await repository.getItems(itemIds: ['missing']), isEmpty);
+      },
+    );
 
-      expect(item, isNull);
-    });
-
-    test('createItem and removeItem return a copy of the items', () {
-      final created = repository.createItem('A')..removeAt(0);
+    test('createItem and removeItem return a copy of the items', () async {
+      final created = await repository.createItem('A')
+        ..removeAt(0);
+      final id = (await repository.getItems()).single.id;
 
       expect(created, isEmpty);
-      expect(repository.getItem(1)?.name, 'A');
+      expect((await repository.getItems(itemIds: [id])).single.name, 'A');
     });
 
     test('deletedItems emits the removed item', () async {
-      repository
-        ..createItem('A')
-        ..createItem('B');
+      await repository.createItem('A');
+      await repository.createItem('B');
+      final idA = (await repository.getItems()).first;
 
       final expectation = expectLater(
         repository.deletedItems,
         emits(
-          predicate<Item>((item) => item.id == 1 && item.name == 'A'),
+          predicate<Item>((item) => item.id == idA.id && item.name == 'A'),
         ),
       );
-      repository.removeItem(1);
+      await repository.removeItem(idA);
 
       await expectation;
     });
 
-    test('deletedItems does not emit when the id is missing', () async {
-      repository.createItem('A');
+    test('deletedItems emits when the id is missing', () async {
+      await repository.createItem('A');
 
       final events = <Item>[];
       final subscription = repository.deletedItems.listen(events.add);
 
-      repository.removeItem(2);
+      await repository.removeItem(Item(id: 'missing', name: 'missing'));
       await Future<void>.delayed(Duration.zero);
 
-      expect(events, isEmpty);
+      expect(events, [Item(id: 'missing', name: 'missing')]);
       await subscription.cancel();
     });
+
   });
 }

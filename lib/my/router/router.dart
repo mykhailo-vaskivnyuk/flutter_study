@@ -9,10 +9,12 @@ import 'package:flutter_app_first/my/pages/storage/cart_page.dart';
 import 'package:flutter_app_first/my/pages/storage/create_item_page.dart';
 import 'package:flutter_app_first/my/pages/storage/storage_page.dart';
 import 'package:flutter_app_first/my/pages/ws_echo_page.dart';
+import 'package:flutter_app_first/my/router/storage_providers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-final routerConfig = GoRouter(
+GoRouter getRouterConfig({SharedPreferencesAsync? prefs}) => GoRouter(
   routes: [
     GoRoute(
       path: '/',
@@ -43,7 +45,10 @@ final routerConfig = GoRouter(
         ),
         GoRoute(
           path: 'storage',
-          builder: (context, state) => const StoragePage(),
+          builder: (context, state) => StorageProviders(
+            prefs: prefs ?? SharedPreferencesAsync(),
+            child: const StoragePage(),
+          ),
           routes: [
             GoRoute(
               path: 'create-item',

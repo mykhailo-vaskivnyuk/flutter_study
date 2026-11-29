@@ -1,64 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_app_first/my/cubits/cart_cubit.dart';
+import 'package:flutter_app_first/my/cubits/cart_state.dart';
 import 'package:flutter_app_first/my/cubits/storage_cubit.dart';
-import 'package:flutter_app_first/my/data/cart_repository.dart';
-import 'package:flutter_app_first/my/data/storage_repository.dart';
-import 'package:flutter_app_first/my/widgets/storage/storage_view.dart';
+import 'package:flutter_app_first/my/cubits/storage_state.dart';
+import 'package:flutter_app_first/my/widgets/storage/cart_button.dart';
+import 'package:flutter_app_first/my/widgets/storage/content_with_loader.dart';
+import 'package:flutter_app_first/my/widgets/storage/create_item_button.dart';
+import 'package:flutter_app_first/my/widgets/storage/snack_bar.dart';
+import 'package:flutter_app_first/my/widgets/storage/storage_badge.dart';
+import 'package:flutter_app_first/my/widgets/storage/storage_item_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class StoragePage extends StatefulWidget {
+class StoragePage extends StatelessWidget {
   const StoragePage({super.key});
 
   @override
-  State<StoragePage> createState() => _StoragePageState();
-}
-
-class _StoragePageState extends State<StoragePage> {
-  bool _isRepositoriesInited = false;
-  final StorageRepository _storageRepository = StorageRepository();
-  final CartRepository _cartRepository = CartRepository();
-
-  @override
-  void initState() {
-    super.initState();
-    _initRepositories();
-  }
-
-  Future<void> _initRepositories() async {
-    await _storageRepository.initialize();
-    await _cartRepository.initialize();
-    await Future<void>.delayed(const Duration(seconds: 1));
-    _isRepositoriesInited = true;
-    setState(() {});
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (!_isRepositoriesInited) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    return MultiRepositoryProvider(
-      providers: [
-        RepositoryProvider(create: (_) => _storageRepository),
-        RepositoryProvider(create: (_) => _cartRepository),
-      ],
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider(
-            create: (ctx) => StorageCubit(
-              storageRepository: RepositoryProvider.of<StorageRepository>(ctx),
-            ),
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: const Text('Storage Page'),
+        actions: [
+          const StorageBadge(),
+          const SizedBox(width: 24),
+          const CartButton(),
+        ],
+      ),
+      body: MultiBlocListener(
+        listeners: [
+          BlocListener<StorageCubit, StorageState>(
+            listenWhen: (previous, current) =>
+                previous is StorageCreate && current is StorageLoaded,
+            listener: (context, state) =>
+                showSnackBar(context, 'item added to storage'),
           ),
-          BlocProvider(
-            create: (ctx) => CartCubit(
-              storageRepository: RepositoryProvider.of<StorageRepository>(ctx),
-              cartRepository: RepositoryProvider.of<CartRepository>(ctx),
-            ),
+          BlocListener<StorageCubit, StorageState>(
+            listenWhen: (previous, current) =>
+                previous is StorageDelete && current is StorageLoaded,
+            listener: (context, state) =>
+                showSnackBar(context, 'item removed from storage'),
           ),
         ],
-        child: const StorageView(),
+        child: ContentWithLoader<StorageState, StorageCubit, StorageLoading>(
+          otherLoader:
+              const ContentWithLoader<CartState, CartCubit, CartLoading>(),
+          child: _content(),
+        ),
       ),
+      floatingActionButton: const CreateItemButton(),
+    );
+  }
+
+  Widget _content() {
+    return BlocBuilder<CartCubit, CartState>(
+      buildWhen: (previous, current) => current is! CartLoading,
+      builder: (context, state) {
+        return BlocBuilder<StorageCubit, StorageState>(
+          buildWhen: (previous, current) => current is! StorageLoading,
+          builder: (context, state) {
+            return StorageItemList();
+          },
+        );
+      },
     );
   }
 }

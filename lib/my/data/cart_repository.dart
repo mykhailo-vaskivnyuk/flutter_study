@@ -1,44 +1,42 @@
-import 'dart:developer';
-
 import 'package:flutter_app_first/my/data/local_storage.dart';
 
 class CartRepository {
-  CartRepository();
+  CartRepository({required this._localStorage});
 
-  final List<int> _items = [];
+  Future<void>? _initialized;
+  List<String> _items = [];
+  final LocalStorage _localStorage;
 
-  final LocalStorage<int> _localStorage = LocalStorage(key: 'cartItems');
+  Future<void> _load() async {
+    final items = await _localStorage.getData() as List?;
+    _items = (items ?? []).map((id) => id as String).toList();
+  }
 
-  Future<void> _save() async {
-    try {
-      await _localStorage.saveData(List<int>.from(_items));
-    } catch (error, stackTrace) {
-      log('Failed to save cart', error: error, stackTrace: stackTrace);
+  Future<List<String>> _persist(List<String> items) async {
+    await _localStorage.saveData(items);
+    _items = items;
+    return List.from(_items);
+  }
+
+  Future<List<String>> getItems() async {
+    await (_initialized ??= _load());
+    return List.from(_items);
+  }
+
+  Future<List<String>> addItem(String id) async {
+    final items = await getItems();
+
+    if (_items.contains(id)) {
+      return items;
     }
+
+    return _persist(items..add(id));
   }
 
-  Future<void> initialize() async {
-    final items = await _localStorage.getData();
-    _items.addAll(items);
-  }
+  Future<List<String>> removeItem(String id) async {
+    final items = await getItems()
+      ..remove(id);
 
-  List<int> addItem(int id) {
-    if (!_items.contains(id)) {
-      _items.add(id);
-      _save();
-    }
-
-    return List.from(_items);
-  }
-
-  List<int> removeItem(int id) {
-    _items.remove(id);
-    _save();
-
-    return List.from(_items);
-  }
-
-  List<int> getAllItems() {
-    return List.from(_items);
+    return _persist(items);
   }
 }

@@ -1,71 +1,59 @@
 import 'dart:async';
-import 'dart:developer';
 
 import 'package:flutter_app_first/my/data/local_storage.dart';
 import 'package:flutter_app_first/my/models/item_model.dart';
+import 'package:ulid/ulid.dart';
 
 class StorageRepository {
-  StorageRepository();
+  StorageRepository({required this._localStorage});
 
-  int _lastId = 0;
-  final List<Item> _items = [];
+  Future<void>? _initialized;
+  List<Item> _items = [];
+  final LocalStorage _localStorage;
+
   final _deletedItemsController = StreamController<Item>.broadcast();
-
   Stream<Item> get deletedItems => _deletedItemsController.stream;
 
-  final LocalStorage<Map<String, dynamic>> _localStorage = LocalStorage(
-    key: 'storageItems',
-  );
-
-  Future<void> _save() async {
-    try {
-      final jsonList = _items.map((item) => item.toJson()).toList();
-      await _localStorage.saveData(jsonList);
-    } catch (error, stackTrace) {
-      log('Failed to save storage', error: error, stackTrace: stackTrace);
-    }
+  Future<void> _load() async {
+    final json = await _localStorage.getData() as List?;
+    _items = (json ?? [])
+        .map((item) => Item.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
-  Future<void> initialize() async {
-    final jsonList = await _localStorage.getData();
-
-    _items.addAll(jsonList.map(Item.fromJson));
-    _lastId = _items.lastOrNull?.id ?? 0;
-  }
-
-  List<Item> createItem(String name) {
-    final item = Item(id: ++_lastId, name: name);
-
-    _items.add(item);
-    _save();
-
+  Future<List<Item>> _persist(List<Item> items) async {
+    final json = items.map((item) => item.toJson()).toList();
+    await _localStorage.saveData(json);
+    _items = items;
     return List.from(_items);
   }
 
-  List<Item> removeItem(int id) {
-    final item = getItem(id);
+  Future<List<Item>> getItems({List<String>? itemIds}) async {
+    await (_initialized ??= _load());
 
-    if (item != null) {
-      _items.remove(item);
-      _deletedItemsController.add(item);
-      _save();
+    if (itemIds == null) {
+      return List.from(_items);
     }
 
-    return List.from(_items);
+    return _items.where((item) => itemIds.contains(item.id)).toList();
   }
 
-  Item? getItem(int id) {
-    final index = _items.indexWhere((item) => item.id == id);
+  Future<List<Item>> createItem(String name) async {
+    final item = Item(name: name, id: Ulid().toString());
+    final items = await getItems()
+      ..add(item);
 
-    if (index == -1) {
-      return null;
-    }
-
-    return _items[index];
+    return _persist(items);
   }
 
-  List<Item> getAllItems() {
-    return List.from(_items);
+  Future<List<Item>> removeItem(Item item) async {
+    final items = await getItems()
+      ..remove(item);
+
+    await _persist(items);
+    _deletedItemsController.add(item);
+
+    return items;
   }
 
   void dispose() {
