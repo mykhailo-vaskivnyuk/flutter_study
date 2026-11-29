@@ -35,9 +35,7 @@ void main() {
           ),
         ),
       );
-      if (cubit.state is! CartLoaded) {
-        await cubit.stream.firstWhere((state) => state is CartLoaded);
-      }
+      await cubit.initialize();
     });
 
     tearDown(() async {
@@ -113,9 +111,7 @@ void main() {
         final item = (await storageRepository.getItems()).single;
         await cubit.addItemId(item.id);
         await storageRepository.removeItem(item);
-        await cubit.stream.firstWhere(
-          (state) => state is CartLoaded,
-        );
+        await cubit.stream.firstWhere((state) => state is CartLoaded);
       },
       expect: () => [
         _isLoading(),

@@ -29,9 +29,7 @@ void main() {
           ),
         ),
       );
-      if (cubit.state is! CartLoaded) {
-        await cubit.stream.firstWhere((state) => state is CartLoaded);
-      }
+      await cubit.initialize();
     });
 
     tearDown(() async {

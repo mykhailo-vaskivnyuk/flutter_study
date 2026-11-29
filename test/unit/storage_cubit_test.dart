@@ -19,9 +19,7 @@ void main() {
         ),
       );
       cubit = StorageCubit(storageRepository: repository);
-      if (cubit.state is! StorageLoaded) {
-        await cubit.stream.firstWhere((state) => state is StorageLoaded);
-      }
+      await cubit.initialize();
     });
 
     tearDown(() async {

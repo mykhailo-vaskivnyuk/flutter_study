@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_app_first/my/cubits/storage_cubit.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 class CreateItemButton extends StatelessWidget {
@@ -10,10 +8,7 @@ class CreateItemButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return FloatingActionButton(
       tooltip: 'Add item',
-      onPressed: () {
-        final cubit = context.read<StorageCubit>();
-        context.push('storage/create-item', extra: cubit);
-      },
+      onPressed: () => context.push('storage/create-item'),
       child: const Icon(Icons.add),
     );
   }

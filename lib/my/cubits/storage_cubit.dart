@@ -9,25 +9,22 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class StorageCubit extends Cubit<StorageState> {
   StorageCubit({
     required this._storageRepository,
-  }) : super(const StorageLoading()) {
-    unawaited(_initialize());
-  }
+  }) : super(const StorageInitial());
 
   final StorageRepository _storageRepository;
 
-  void _emit(StorageState state) {
-    if (!isClosed) {
-      emit(state);
+  Future<void> initialize() async {
+    if (state is! StorageInitial) {
+      return;
     }
-  }
 
-  Future<void> _initialize() async {
     try {
+      emit(const StorageLoading());
       final items = await _storageRepository.getItems();
       emit(StorageLoaded(items: items));
     } catch (e) {
       log(e.toString());
-      _emit(StorageError(e.toString()));
+      emit(StorageError(e.toString()));
     }
   }
 
@@ -38,7 +35,7 @@ class StorageCubit extends Cubit<StorageState> {
       emit(StorageLoaded(items: items));
     } catch (e) {
       log(e.toString());
-      _emit(StorageError(e.toString()));
+      emit(StorageError(e.toString()));
     }
   }
 
@@ -49,7 +46,7 @@ class StorageCubit extends Cubit<StorageState> {
       emit(StorageLoaded(items: items));
     } catch (e) {
       log(e.toString());
-      _emit(StorageError(e.toString()));
+      emit(StorageError(e.toString()));
     }
   }
 }

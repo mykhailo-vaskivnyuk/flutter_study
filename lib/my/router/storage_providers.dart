@@ -7,8 +7,8 @@ import 'package:flutter_app_first/my/data/storage_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class StorageProviders extends StatelessWidget {
-  const StorageProviders({
+class StoragePageProviders extends StatelessWidget {
+  const StoragePageProviders({
     required this.prefs,
     required this.child,
     super.key,

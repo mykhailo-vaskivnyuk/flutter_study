@@ -8,6 +8,10 @@ sealed class CartState extends Equatable {
   List<Object?> get props => [];
 }
 
+class CartInitial extends CartState {
+  const CartInitial();
+}
+
 class CartLoading extends CartState {
   const CartLoading();
 }

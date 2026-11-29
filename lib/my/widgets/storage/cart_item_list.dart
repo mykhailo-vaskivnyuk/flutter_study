@@ -13,6 +13,7 @@ class CartItemList extends StatelessWidget {
       buildWhen: (previous, current) => current is! CartLoading,
       builder: (context, state) {
         switch (state) {
+          case CartInitial():
           case CartLoading():
             return const Center();
           case CartError():

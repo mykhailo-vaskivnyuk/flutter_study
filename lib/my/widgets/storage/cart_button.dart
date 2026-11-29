@@ -19,8 +19,8 @@ class CartButton extends StatelessWidget {
           child: IconButton(
             tooltip: 'Open cart',
             onPressed: () {
-              final cubit = context.read<CartCubit>()..updateItems();
-              context.push('storage/cart', extra: cubit);
+              context.push('storage/cart');
+              context.read<CartCubit>().updateItems();
             },
             icon: Badge.count(
               count: count,

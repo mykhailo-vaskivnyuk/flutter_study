@@ -1,5 +1,3 @@
-import 'package:flutter_app_first/my/cubits/cart_cubit.dart';
-import 'package:flutter_app_first/my/cubits/storage_cubit.dart';
 import 'package:flutter_app_first/my/layouts/layout.dart';
 import 'package:flutter_app_first/my/layouts/layout_page.dart';
 import 'package:flutter_app_first/my/pages/counter_page.dart';
@@ -9,12 +7,9 @@ import 'package:flutter_app_first/my/pages/storage/cart_page.dart';
 import 'package:flutter_app_first/my/pages/storage/create_item_page.dart';
 import 'package:flutter_app_first/my/pages/storage/storage_page.dart';
 import 'package:flutter_app_first/my/pages/ws_echo_page.dart';
-import 'package:flutter_app_first/my/router/storage_providers.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-GoRouter getRouterConfig({SharedPreferencesAsync? prefs}) => GoRouter(
+final routerConfig = GoRouter(
   routes: [
     GoRoute(
       path: '/',
@@ -45,28 +40,15 @@ GoRouter getRouterConfig({SharedPreferencesAsync? prefs}) => GoRouter(
         ),
         GoRoute(
           path: 'storage',
-          builder: (context, state) => StorageProviders(
-            prefs: prefs ?? SharedPreferencesAsync(),
-            child: const StoragePage(),
-          ),
+          builder: (context, state) => const StoragePage(),
           routes: [
             GoRoute(
               path: 'create-item',
-              builder: (context, state) {
-                return BlocProvider.value(
-                  value: state.extra! as StorageCubit,
-                  child: const CreateItemPage(),
-                );
-              },
+              builder: (context, state) => const CreateItemPage(),
             ),
             GoRoute(
               path: 'cart',
-              builder: (context, state) {
-                return BlocProvider.value(
-                  value: state.extra! as CartCubit,
-                  child: const CartPage(),
-                );
-              },
+              builder: (context, state) => const CartPage(),
             ),
           ],
         ),

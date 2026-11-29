@@ -11,10 +11,7 @@ class CartCubit extends Cubit<CartState> {
   CartCubit({
     required this._storageRepository,
     required this._cartRepository,
-  }) : super(CartLoading()) {
-    _subscribe();
-    _initialize();
-  }
+  }) : super(const CartInitial());
 
   final StorageRepository _storageRepository;
   final CartRepository _cartRepository;
@@ -32,19 +29,20 @@ class CartCubit extends Cubit<CartState> {
     });
   }
 
-  Future<void> _initialize() async {
+  Future<void> initialize() async {
+    if (state is! CartInitial) {
+      return;
+    }
+
+    _subscribe();
+
     try {
+      emit(const CartLoading());
       final itemIds = await _cartRepository.getItems();
       emit(CartLoaded(itemIds: itemIds));
     } catch (e) {
       log(e.toString());
-      _emit(CartError(e.toString()));
-    }
-  }
-
-  void _emit(CartState state) {
-    if (!isClosed) {
-      emit(state);
+      emit(CartError(e.toString()));
     }
   }
 
@@ -60,7 +58,7 @@ class CartCubit extends Cubit<CartState> {
       emit(CartLoaded(itemIds: itemIds));
     } catch (e) {
       log(e.toString());
-      _emit(CartError(e.toString()));
+      emit(CartError(e.toString()));
     }
   }
 
@@ -71,11 +69,12 @@ class CartCubit extends Cubit<CartState> {
       emit(CartLoaded(itemIds: itemIds));
     } catch (e) {
       log(e.toString());
-      _emit(CartError(e.toString()));
+      emit(CartError(e.toString()));
     }
   }
 
   Future<void> updateItems() async {
+    print('updateItems');
     final state = this.state;
     if (state is! CartLoaded ||
         state.itemIds.isEmpty ||
@@ -89,7 +88,7 @@ class CartCubit extends Cubit<CartState> {
       emit(state.copyWith(items: items));
     } catch (e) {
       log(e.toString());
-      _emit(CartError(e.toString()));
+      emit(CartError(e.toString()));
     }
   }
 }

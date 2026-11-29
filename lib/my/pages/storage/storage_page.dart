@@ -44,14 +44,17 @@ class StoragePage extends StatelessWidget {
         child: ContentWithLoader<StorageState, StorageCubit, StorageLoading>(
           otherLoader:
               const ContentWithLoader<CartState, CartCubit, CartLoading>(),
-          child: _content(),
+          child: _buildContent(context),
         ),
       ),
       floatingActionButton: const CreateItemButton(),
     );
   }
 
-  Widget _content() {
+  Widget _buildContent(BuildContext context) {
+    context.read<StorageCubit>().initialize();
+    context.read<CartCubit>().initialize();
+
     return BlocBuilder<CartCubit, CartState>(
       buildWhen: (previous, current) => current is! CartLoading,
       builder: (context, state) {

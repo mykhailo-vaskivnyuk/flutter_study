@@ -15,6 +15,7 @@ class StorageItemList extends StatelessWidget {
     final cart = context.read<CartCubit>().state;
 
     switch (storage) {
+      case StorageInitial():
       case StorageLoading():
         return const Center();
       case StorageError():

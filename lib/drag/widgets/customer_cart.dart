@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 class CustomerCart extends StatelessWidget {
   const CustomerCart({
-    super.key,
     required this.customer,
+    super.key,
     this.highlighted = false,
     this.hasItems = false,
   });

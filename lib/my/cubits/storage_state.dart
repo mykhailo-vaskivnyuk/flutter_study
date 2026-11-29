@@ -8,6 +8,10 @@ sealed class StorageState extends Equatable {
   List<Object?> get props => [];
 }
 
+class StorageInitial extends StorageState {
+  const StorageInitial();
+}
+
 class StorageLoading extends StorageState {
   const StorageLoading();
 }

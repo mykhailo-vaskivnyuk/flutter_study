@@ -47,21 +47,20 @@ class _CreateItemPageState extends State<CreateItemPage> {
       buildWhen: (previous, current) => current is! StorageLoading,
       builder: (context, state) {
         switch (state) {
-          case StorageLoading():
-            return const Center();
           case StorageError():
             return Center(child: Text(state.message));
           case StorageLoaded():
+            return Padding(
+              padding: const EdgeInsets.all(16),
+              child: CreateItemForm(
+                formKey: _formKey,
+                nameController: _nameController,
+                onSave: _save,
+              ),
+            );
+          default:
+            return const Center();
         }
-
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: CreateItemForm(
-            formKey: _formKey,
-            nameController: _nameController,
-            onSave: _save,
-          ),
-        );
       },
     );
   }

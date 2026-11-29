@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_app_first/my/router/router.dart';
+import 'package:flutter_app_first/my/router/storage_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/shared_preferences.dart';
 
-/// Advances fake async past [LocalStorage] delays without hanging on
-/// [CircularProgressIndicator] animations.
 Future<void> _pumpPastStorageDelay(
   WidgetTester tester, [
   Duration delay = const Duration(seconds: 2),
@@ -15,9 +14,13 @@ Future<void> _pumpPastStorageDelay(
 }
 
 Future<void> _pumpStoragePage(WidgetTester tester) async {
-  final router = getRouterConfig(prefs: MockSharedPreferencesAsync())
-    ..go('/storage');
-  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+  final router = routerConfig..go('/storage');
+  await tester.pumpWidget(
+    StoragePageProviders(
+      prefs: MockSharedPreferencesAsync(),
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
   // StorageCubit + CartCubit initialize (each LocalStorage getData ~1s).
   await _pumpPastStorageDelay(tester);
 }
