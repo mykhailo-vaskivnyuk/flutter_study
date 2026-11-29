@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_app_first/my/cubits/cart_cubit.dart';
-import 'package:flutter_app_first/my/widgets/storage/cart_item_tile.dart';
+import 'package:flutter_app_first/my/cubits/cart_state.dart';
+import 'package:flutter_app_first/my/widgets/storage/cart_item_list.dart';
+import 'package:flutter_app_first/my/widgets/storage/content_with_loader.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class CartPage extends StatelessWidget {
@@ -13,32 +15,14 @@ class CartPage extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: const Text('Cart'),
       ),
-      body: BlocConsumer<CartCubit, CartCubitState>(
-        listenWhen: (previous, current) =>
-            previous.itemIds.length > current.itemIds.length,
+      body: BlocListener<CartCubit, CartState>(
+        listenWhen: (previous, current) => current is CartLoaded,
         listener: (context, state) {
           context.read<CartCubit>().updateItems();
         },
-        buildWhen: (previous, current) =>
-            previous.items.length > current.items.length,
-        builder: (context, state) {
-          final items = state.items;
-
-          if (items.isEmpty) {
-            return const Center(child: Text('Cart is empty'));
-          }
-
-          return ListView.builder(
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return CartItemTile(
-                item: item,
-                onDelete: () => context.read<CartCubit>().removeItemId(item.id),
-              );
-            },
-          );
-        },
+        child: ContentWithLoader<CartState, CartCubit, CartLoading>(
+          child: const CartItemList(),
+        ),
       ),
     );
   }

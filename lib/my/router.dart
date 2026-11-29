@@ -43,25 +43,20 @@ final routerConfig = GoRouter(
         ),
         GoRoute(
           path: 'storage',
-          builder: (context, state) => const StoragePage(),
+          builder: (context, state) {
+            context.read<StorageCubit>().initialize();
+            context.read<CartCubit>().initialize();
+
+            return const StoragePage();
+          },
           routes: [
             GoRoute(
               path: 'create-item',
-              builder: (context, state) {
-                return BlocProvider.value(
-                  value: state.extra! as StorageCubit,
-                  child: const CreateItemPage(),
-                );
-              },
+              builder: (context, state) => const CreateItemPage(),
             ),
             GoRoute(
               path: 'cart',
-              builder: (context, state) {
-                return BlocProvider.value(
-                  value: state.extra! as CartCubit,
-                  child: const CartPage(),
-                );
-              },
+              builder: (context, state) => const CartPage(),
             ),
           ],
         ),
