@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_app_first/my/router/router.dart';
-import 'package:flutter_app_first/my/router/storage_providers.dart';
+import 'package:flutter_app_first/my/providers/storage_page_providers.dart';
+import 'package:flutter_app_first/my/router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MyApp extends StatelessWidget {
